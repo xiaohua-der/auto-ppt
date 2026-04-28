@@ -1,0 +1,25 @@
+{
+  "name": "auto-ppt-studio",
+  "version": "0.1.0",
+  "description": "Document-to-deck playground with chapter-aware planning, reference images, and editable PPT export.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node ./src/server.mjs",
+    "start": "node ./src/server.mjs",
+    "check": "node --check ./src/server.mjs && node --check ./src/lib/planner.mjs && node --check ./src/lib/images.mjs && node --check ./src/lib/parser.mjs && node --check ./src/lib/ppt.mjs && node --check ./public/app.js",
+    "fixtures:parser": "node ./scripts/generate-parser-fixtures.mjs",
+    "verify:parser": "node ./scripts/verify-parser.mjs",
+    "verify:planner": "node ./scripts/verify-section-aware-planner.mjs"
+  },
+  "dependencies": {
+    "jszip": "3.10.1",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "5.6.205",
+    "pptxgenjs": "4.0.1"
+  }
+}

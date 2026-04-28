@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Auto PPT Studio</title>
+    <link rel="stylesheet" href="/public/styles.css" />
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">AUTO PPT STUDIO</p>
+          <h1>作者邮箱：<br />chendefsng@163.com</h1>
+          <p class="hero-text">
+            欢迎反馈意见
+          </p>
+        </div>
+        <div class="hero-card">
+          <div class="hero-chip">文档 -> 章节 -> 页面规划 -> 生图 -> PPT</div>
+          <p>第一页仍然最关键，因为它决定整套 deck 的视觉语言。</p>
+        </div>
+      </section>
+
+      <section class="panel grid-two">
+        <div class="stack">
+          <div class="panel-title-row">
+            <h2>输入内容</h2>
+            <button id="fill-demo" class="ghost-button" type="button">填充示例</button>
+          </div>
+
+          <label class="field">
+            <span>文档内容</span>
+            <textarea
+              id="document-text"
+              rows="16"
+              placeholder="粘贴提案、报告、课程讲义、PRD 或任何需要转成 PPT 的文档内容。"
+            ></textarea>
+          </label>
+
+          <label class="field">
+            <span>或上传文件</span>
+            <input id="document-file" type="file" accept=".txt,.md,.markdown,.text,.docx,.pdf" />
+          </label>
+
+          <div class="grid-three">
+            <label class="field">
+              <span>受众</span>
+              <input id="audience" type="text" value="产品与业务相关方" />
+            </label>
+            <label class="field">
+              <span>目标页数</span>
+              <input id="target-slides" type="number" min="4" max="10" value="6" />
+            </label>
+            <label class="field">
+              <span>图片尺寸</span>
+              <select id="image-size">
+                <option value="1280x720">1280x720（16:9 标准）</option>
+                <option value="1600x900">1600x900（16:9 更清晰）</option>
+                <option value="1920x1080">1920x1080（16:9 高清）</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>风格建议</span>
+            <textarea
+              id="visual-direction"
+              rows="4"
+              placeholder="可手动输入视觉偏好；留空时会自动判断，生成大纲后会把风格建议回填到这里，随后你也可以继续修改。"
+            >高级、克制、现代编辑感、适合商业汇报、页面完成度高。</textarea>
+          </label>
+
+          <div class="action-row">
+            <label class="field compact-field">
+              <span>导出模式</span>
+              <select id="export-mode">
+                <option value="image_only">整页图片导出</option>
+                <option value="editable_overlay">旧版：图片 + 可编辑文字</option>
+                <option value="experimental_editable_rebuild">实验：OCR 重建可编辑 PPT</option>
+              </select>
+            </label>
+            <button id="plan-button" class="primary-button" type="button">生成大纲</button>
+            <button id="generate-all-images" class="secondary-button" type="button">批量生成图片</button>
+            <button id="export-button" class="secondary-button" type="button">导出 PPT</button>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="panel-title-row">
+            <h2>运行时配置</h2>
+            <button id="health-button" class="ghost-button" type="button">读取默认配置</button>
+          </div>
+
+          <div class="runtime-grid">
+            <label class="field">
+              <span>Text API Base URL</span>
+              <input id="text-api-base-url" type="text" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" />
+            </label>
+            <label class="field">
+              <span>Text API Key</span>
+              <input id="text-api-key" type="password" placeholder="sk-..." />
+            </label>
+            <label class="field">
+              <span>Text API Model</span>
+              <input id="text-api-model" type="text" placeholder="your-text-model" />
+            </label>
+            <label class="field">
+              <span>OpenAI Base URL</span>
+              <input id="openai-base-url" type="text" placeholder="https://api.openai.com/v1" />
+            </label>
+            <label class="field">
+              <span>OpenAI API Key</span>
+              <input id="openai-api-key" type="password" placeholder="sk-..." />
+            </label>
+            <label class="field">
+              <span>Image Model</span>
+              <input id="openai-model" type="text" placeholder="chatgpt-image-latest" />
+            </label>
+          </div>
+
+          <div class="runtime-note">当前版本只使用项目默认设计系统。</div>
+          <div id="status-box" class="status-box" aria-live="polite">等待开始。先导入文档，再生成大纲。</div>
+          <div id="download-box" class="download-box"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title-row">
+          <h2>Deck 编辑区</h2>
+          <button id="sync-cover-style" class="ghost-button" type="button">同步封面风格到整套页面</button>
+        </div>
+        <div id="deck-meta" class="deck-meta empty-state">还没有 deck。先点击“生成大纲”。</div>
+        <div id="slides-root" class="slides-grid"></div>
+      </section>
+    </main>
+
+    <template id="slide-card-template">
+      <article class="slide-card">
+        <div class="slide-head">
+          <div>
+            <p class="slide-index"></p>
+            <h3 class="slide-kind"></h3>
+          </div>
+          <div class="slide-actions">
+            <button class="ghost-button copy-prompt-button" type="button">复制提示词</button>
+            <button class="ghost-button upload-reference-button" type="button">上传参考图</button>
+            <button class="ghost-button clear-reference-button" type="button">清空参考图</button>
+            <button class="ghost-button upload-image-button" type="button">导入成品图</button>
+            <button class="ghost-button clear-image-button" type="button">清空成品图</button>
+            <button class="secondary-button regenerate-button" type="button">生成图片</button>
+            <input class="slide-reference-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            <input class="slide-image-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+          </div>
+        </div>
+
+        <div class="slide-layout">
+          <div class="slide-form">
+            <label class="field">
+              <span>标题</span>
+              <input class="slide-title" type="text" />
+            </label>
+            <label class="field">
+              <span>副标题</span>
+              <textarea class="slide-subtitle" rows="3"></textarea>
+            </label>
+            <label class="field">
+              <span>要点（每行一条）</span>
+              <textarea class="slide-bullets" rows="6"></textarea>
+            </label>
+            <label class="field">
+              <span>叙事角色</span>
+              <input class="slide-role" type="text" placeholder="封面 / 问题 / 方案 / 流程 / 价值 / 收尾" />
+            </label>
+            <label class="field">
+              <span>设计意图</span>
+              <textarea class="slide-design-intent" rows="4"></textarea>
+            </label>
+            <label class="field">
+              <span>排版逻辑</span>
+              <textarea class="slide-layout-logic" rows="4"></textarea>
+            </label>
+            <label class="field">
+              <span>文字落点</span>
+              <input class="slide-text-placement" type="text" placeholder="左下三分之一 / 右侧纵列 / 底部横带 / 居中叠加" />
+            </label>
+            <label class="field">
+              <span>图片提示词</span>
+              <textarea class="slide-prompt" rows="7"></textarea>
+            </label>
+            <div class="reference-image-box">
+              <div class="reference-image-status">未设置参考图</div>
+              <img class="reference-image-preview" alt="reference preview" hidden />
+            </div>
+          </div>
+          <div class="slide-preview-panel">
+            <img class="slide-preview" alt="slide preview" />
+            <div class="slide-preview-caption">还没有图片</div>
+          </div>
+        </div>
+      </article>
+    </template>
+
+    <script type="module" src="/public/app.js"></script>
+  </body>
+</html>
